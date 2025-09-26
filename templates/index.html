@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Clasificador de Imágenes</title>
+    <link rel="stylesheet" href="/static/style.css">
+
+    <!-- 🔹 Añadido Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <div class="container">
+        <h1>📸 Clasificador de Imágenes con IA</h1>
+
+        <form action="/predict" method="post" enctype="multipart/form-data" class="upload-form" onsubmit="showSpinner()">
+            <input type="file" name="file" required>
+            <button type="submit">🔍 Clasificar</button>
+        </form>
+
+        {% if imagen %}
+        <div class="image-section">
+            <h2>Imagen subida:</h2>
+            <img src="{{ imagen }}" alt="Imagen subida">
+        </div>
+        {% endif %}
+
+        {% if results %}
+        <div class="results-section">
+            <h2>Predicciones:</h2>
+            <ul>
+                {% for label, prob in results %}
+                    <li><strong>{{ label }}</strong> → {{ "%.2f"|format(prob*100) }}%</li>
+                {% endfor %}
+            </ul>
+
+            <!-- 🔹 Canvas para el gráfico -->
+            <canvas id="probChart" width="400" height="200"></canvas>
+
+            <!-- 🔹 Script para dibujar el gráfico -->
+            <script>
+                const labels = {{ results | map(attribute=0) | list | safe }};
+                const data = {{ results | map(attribute=1) | list | safe }};
+
+                const ctx = document.getElementById('probChart').getContext('2d');
+                new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: labels,
+                        datasets: [{
+                            label: 'Probabilidad (%)',
+                            data: data.map(p => p*100),
+                            backgroundColor: 'rgba(39, 174, 96, 0.6)',
+                            borderColor: 'rgba(39, 174, 96, 1)',
+                            borderWidth: 1
+                        }]
+                    },
+                    options: {
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                max: 100
+                            }
+                        }
+                    }
+                });
+            </script>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- SPINNER OVERLAY -->
+    <div id="overlay">
+        <div class="spinner"></div>
+        <p class="loading-text">Clasificando imagen...</p>
+    </div>
+
+    <script>
+        function showSpinner() {
+            document.getElementById("overlay").style.display = "flex";
+        }
+    </script>
+</body>
+</html>
